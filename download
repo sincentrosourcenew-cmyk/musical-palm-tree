@@ -1,0 +1,193 @@
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { Plus, Book as BookIcon, Sparkles, Search, Filter, Github, Twitter } from "lucide-react";
+import { Book } from "./types";
+import { BookCard } from "./components/BookCard";
+import { CreateBookModal } from "./components/CreateBookModal";
+
+export default function App() {
+  const [books, setBooks] = useState<Book[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterGenre, setFilterGenre] = useState("All");
+
+  // Load books from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem("omnibooks_library");
+    if (saved) {
+      try {
+        setBooks(JSON.parse(saved));
+      } catch (e) {
+        console.error("Failed to load library", e);
+      }
+    }
+  }, []);
+
+  // Save books to localStorage
+  useEffect(() => {
+    localStorage.setItem("omnibooks_library", JSON.stringify(books));
+  }, [books]);
+
+  const handleAddBook = (newBook: Book) => {
+    setBooks(prev => [newBook, ...prev]);
+  };
+
+  const filteredBooks = books.filter(b => {
+    const matchesSearch = b.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                         b.authorName.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesGenre = filterGenre === "All" || b.genre === filterGenre;
+    return matchesSearch && matchesGenre;
+  });
+
+  const genres = ["All", ...new Set(books.map(b => b.genre))];
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-900 selection:bg-emerald-100 selection:text-emerald-900">
+      {/* Navigation */}
+      <nav className="sticky top-0 z-40 bg-stone-50/80 backdrop-blur-md border-b border-stone-200">
+        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-stone-900 rounded-xl flex items-center justify-center text-white shadow-lg shadow-stone-200">
+              <BookIcon size={20} />
+            </div>
+            <h1 className="text-xl font-black tracking-tighter uppercase">Omnibook AI</h1>
+          </div>
+          
+          <div className="flex items-center gap-6">
+            <div className="hidden md:flex items-center gap-4 text-sm font-bold text-stone-400 uppercase tracking-widest">
+              <a href="#" className="hover:text-stone-900 transition-colors">Library</a>
+              <a href="#" className="hover:text-stone-900 transition-colors">Templates</a>
+              <a href="#" className="hover:text-stone-900 transition-colors">Pricing</a>
+            </div>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="bg-stone-900 text-white px-6 py-2.5 rounded-full font-bold text-sm flex items-center gap-2 hover:bg-stone-800 transition-all shadow-lg shadow-stone-200"
+            >
+              <Plus size={18} />
+              Create Book
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <main className="max-w-7xl mx-auto px-6 py-12">
+        {/* Hero Section */}
+        <header className="mb-16">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="max-w-3xl"
+          >
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-black uppercase tracking-widest mb-6 border border-emerald-100">
+              <Sparkles size={12} />
+              Powered by Gemini Flash
+            </div>
+            <h2 className="text-5xl md:text-7xl font-black tracking-tight text-stone-900 leading-[0.9] mb-8">
+              Architect your <br />
+              <span className="text-emerald-600 italic">masterpiece</span> in minutes.
+            </h2>
+            <p className="text-lg text-stone-500 font-medium leading-relaxed max-w-xl">
+              The world's first AI book architect that writes full-length, high-quality literature with ~7,500 words per chapter and professional depth.
+            </p>
+          </motion.div>
+        </header>
+
+        {/* Dashboard Controls */}
+        <div className="flex flex-col md:flex-row gap-6 mb-12 items-center justify-between">
+          <div className="relative w-full md:w-96 group">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400 group-focus-within:text-stone-900 transition-colors" size={18} />
+            <input
+              type="text"
+              placeholder="Search your library..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="w-full bg-white border-2 border-stone-200 rounded-2xl pl-12 pr-4 py-3 focus:border-stone-900 transition-all outline-none text-stone-900 font-medium"
+            />
+          </div>
+          
+          <div className="flex items-center gap-3 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
+            <Filter size={18} className="text-stone-400 shrink-0" />
+            {genres.map(g => (
+              <button
+                key={g}
+                onClick={() => setFilterGenre(g)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border-2 ${
+                  filterGenre === g 
+                    ? "bg-stone-900 border-stone-900 text-white" 
+                    : "bg-white border-stone-200 text-stone-500 hover:border-stone-300"
+                }`}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Library Grid */}
+        {filteredBooks.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <AnimatePresence>
+              {filteredBooks.map((book, idx) => (
+                <motion.div
+                  key={book.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.05 }}
+                >
+                  <BookCard book={book} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        ) : (
+          <div className="text-center py-32 bg-white rounded-3xl border-2 border-dashed border-stone-200">
+            <div className="w-16 h-16 bg-stone-50 rounded-full flex items-center justify-center mx-auto mb-6 text-stone-300">
+              <BookIcon size={32} />
+            </div>
+            <h3 className="text-xl font-bold text-stone-900 mb-2">Your library is empty</h3>
+            <p className="text-stone-400 text-sm max-w-xs mx-auto mb-8">
+              Start your writing journey today. Create your first book with the power of AI.
+            </p>
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="bg-stone-900 text-white px-8 py-3 rounded-full font-bold hover:bg-stone-800 transition-all"
+            >
+              Create My First Book
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-stone-200 bg-white py-12">
+        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-8">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-stone-900 rounded-lg flex items-center justify-center text-white">
+              <BookIcon size={16} />
+            </div>
+            <span className="font-black tracking-tighter uppercase text-sm">Omnibook AI</span>
+          </div>
+          
+          <p className="text-stone-400 text-xs font-medium">
+            © 2026 Omnibook AI. All rights reserved. Built for visionaries.
+          </p>
+          
+          <div className="flex items-center gap-4 text-stone-400">
+            <a href="#" className="hover:text-stone-900 transition-colors"><Twitter size={18} /></a>
+            <a href="#" className="hover:text-stone-900 transition-colors"><Github size={18} /></a>
+          </div>
+        </div>
+      </footer>
+
+      {/* Modals */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <CreateBookModal
+            onClose={() => setIsModalOpen(false)}
+            onComplete={handleAddBook}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
